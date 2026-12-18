@@ -24,6 +24,18 @@ class User(db.Model):
     email = db.Column(db.String(150), unique=True, nullable=False)
     password = db.Column(db.String(255), nullable=False)
 
+def admin_required():
+    if "user_id" not in session:
+        return redirect("/login")
+
+    user = db.session.get(User, session["user_id"])
+    admin_email = os.environ.get("ADMIN_EMAIL", "").strip().lower()
+
+    if not user or user.email.lower() != admin_email:
+        return page("<h2>Access denied. Admin only.</h2>"), 403
+
+    return None
+
 PLANS = [
     {"name": "Plan 1", "amount": 500},
     {"name": "Plan 2", "amount": 1000},
@@ -188,6 +200,51 @@ def dashboard():
 def logout():
     session.clear()
     return redirect("/")
+
+@app.route("/admin")
+def admin():
+    access = admin_required()
+    if access:
+        return access
+
+    search = request.args.get("search", "").strip()
+
+    query = User.query
+    if search:
+        query = query.filter(
+            db.or_(
+                User.name.ilike(f"%{search}%"),
+                User.email.ilike(f"%{search}%")
+            )
+        )
+
+    users = query.order_by(User.id.desc()).all()
+    total_users = User.query.count()
+
+    rows = ""
+    for user in users:
+        rows += f"""
+        <div class="card">
+            <h3>{escape(user.name)}</h3>
+            <p>{escape(user.email)}</p>
+            <p>User ID: {user.id}</p>
+        </div>
+        """
+
+    return page(f"""
+    <div class="card">
+        <h1>ORBIT ADMIN DASHBOARD</h1>
+        <h2>Total Registered Users: {total_users}</h2>
+
+        <form method="GET">
+            <input name="search"
+                   placeholder="Search name or email"
+                   value="{escape(search)}">
+            <button type="submit">SEARCH USERS</button>
+        </form>
+    </div>
+    {rows}
+    """)
 
 @app.route("/health")
 def health():
