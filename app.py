@@ -472,7 +472,6 @@ def admin_announcement():
 
     return redirect("/admin")
 
-
 @app.route("/admin/transactions")
 def admin_transactions():
     access = admin_required()
@@ -484,7 +483,7 @@ def admin_transactions():
     ).all()
 
     content = "<h1>Demonstration Transaction Records</h1>"
-    content += "<p>These records do not represent real payments or transfers.</p>"
+    content += "<p>Demo records only. No real payments or transfers.</p>"
 
     for item in records:
         user = db.session.get(User, item.user_id)
@@ -498,9 +497,9 @@ def admin_transactions():
         content += '</div>'
 
     content += '<a href="/admin">BACK TO ADMIN</a>'
-
     return page(content)
-    
+
+
 @app.route("/admin/settings", methods=["POST"])
 def admin_settings():
     access = admin_required()
@@ -530,13 +529,15 @@ def admin_settings():
     db.session.commit()
     return redirect("/admin")
 
+
 @app.route("/health")
 def health():
     return {"status": "online", "platform": "ORBIT"}
 
+
 with app.app_context():
     db.create_all()
 
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
-  
