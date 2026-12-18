@@ -432,7 +432,6 @@ def admin_create_referral():
     </div>
     """)
 
-
 @app.route("/admin/referrals")
 def admin_referrals():
     access = admin_required()
@@ -445,12 +444,11 @@ def admin_referrals():
     for item in codes:
         user = db.session.get(User, item.user_id)
         name = user.name if user else "Unknown user"
-        content += f"""
-        <div class="card">
-            <p>User: {escape(name)}</p>
-            <h3>{escape(item.code)}</h3>
-        </div>
-        """
+
+        content += '<div class="card">'
+        content += '<p>User: ' + str(escape(name)) + '</p>'
+        content += '<h3>' + str(escape(item.code)) + '</h3>'
+        content += '</div>'
 
     content += '<a href="/admin">BACK TO ADMIN</a>'
     return page(content)
