@@ -483,29 +483,22 @@ def admin_transactions():
         DemoTransaction.created_at.desc()
     ).all()
 
-        content = """
-    <h1>Demonstration Transaction Records</h1>
-    <p>These records do not represent real payments or transfers.</p>
-    """
+    content = "<h1>Demonstration Transaction Records</h1>"
+    content += "<p>These records do not represent real payments or transfers.</p>"
 
     for item in records:
         user = db.session.get(User, item.user_id)
         name = user.name if user else "Unknown user"
 
-        description = escape(str(item.description))
-        amount = escape("NGN " + format(item.amount, ",.2f"))
-        status = escape(str(item.status))
-
-        content += (
-            '<div class="card">'
-            '<h3>' + str(escape(name)) + '</h3>'
-            '<p>' + str(description) + '</p>'
-            '<p>Demo amount: ' + str(amount) + '</p>'
-            '<p>Status: ' + str(status) + '</p>'
-            '</div>'
-        )
+        content += '<div class="card">'
+        content += '<h3>' + str(escape(name)) + '</h3>'
+        content += '<p>' + str(escape(item.description)) + '</p>'
+        content += '<p>Demo amount: NGN ' + format(float(item.amount), ',.2f') + '</p>'
+        content += '<p>Status: ' + str(escape(item.status)) + '</p>'
+        content += '</div>'
 
     content += '<a href="/admin">BACK TO ADMIN</a>'
+
     return page(content)
     
 @app.route("/admin/settings", methods=["POST"])
