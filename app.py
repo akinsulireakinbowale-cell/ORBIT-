@@ -507,6 +507,7 @@ def admin_transactions():
 
     content += '<a href="/admin">BACK TO ADMIN</a>'
     return page(content)
+    
 @app.route("/admin/settings", methods=["POST"])
 def admin_settings():
     access = admin_required()
