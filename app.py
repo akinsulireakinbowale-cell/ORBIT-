@@ -164,27 +164,45 @@ def register():
     </form></div>
     """)
 
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
         email = request.form["email"].strip().lower()
         password = request.form["password"]
+
         user = User.query.filter_by(email=email).first()
 
-      
+        if user and check_password_hash(user.password, password):
 
-        return page("<h2>Incorrect email or password.</h2>")
+            control = UserControl.query.filter_by(
+                user_id=user.id
+            ).first()
+
+            if control and control.status == "suspended":
+                return page(
+                    "<h2>Your account is currently suspended.</h2>"
+                ), 403
+
+            session.clear()
+            session["user_id"] = user.id
+            return redirect("/dashboard")
+
+        return page("<h2>Incorrect email or password.</h2>"), 401
 
     return page("""
     <div class="card">
-    <h1>Login</h1>
-    <form method="POST">
-    <input name="email" type="email" placeholder="Email" required>
-    <input name="password" type="password" placeholder="Password" required>
-    <button>LOGIN</button>
-    </form></div>
+        <h1>Login</h1>
+        <form method="POST">
+            <input name="email" type="email"
+                   placeholder="Email" required>
+            <input name="password" type="password"
+                   placeholder="Password" required>
+            <button type="submit">LOGIN</button>
+        </form>
+    </div>
     """)
-
+    
 @app.route("/dashboard")
 def dashboard():
     if "user_id" not in session:
