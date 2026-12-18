@@ -5,6 +5,7 @@ from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
 from markupsafe import escape
 
+
 app = Flask(__name__)
 
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "orbit-dev-key-change-before-production")
@@ -529,11 +530,9 @@ def admin_settings():
     db.session.commit()
     return redirect("/admin")
 
-
-@app.route("/health")
+@app.route("/health", methods=["GET"])
 def health():
-    return {"status": "online", "platform": "ORBIT"}
-
+    return {"status": "online", "platform": "ORBIT"}, 200
 
 with app.app_context():
     db.create_all()
