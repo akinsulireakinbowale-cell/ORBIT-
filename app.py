@@ -203,34 +203,31 @@ def login():
     </div>
     """)
     
+
 @app.route("/dashboard")
 def dashboard():
     if "user_id" not in session:
         return redirect("/login")
 
     user = db.session.get(User, session["user_id"])
+
     if not user:
         session.clear()
         return redirect("/login")
-if user and check_password_hash(user.password, password):
-    control = UserControl.query.filter_by(user_id=user.id).first()
 
-    if control and control.status == "suspended":
-        return page("<h2>Your account is currently suspended.</h2>"), 403
-
-    session.clear()
-    session["user_id"] = user.id
-    return redirect("/dashboard")
     return page(f"""
     <div class="card">
-    <h1>Welcome, {user.name}!</h1>
-    <p>Email: {user.email}</p>
-    <h2>Account Dashboard</h2>
-    <p>Demo wallet balance: ₦0.00</p>
-    <p>Investment records: No records yet.</p>
-    <p class="small">No real deposits or withdrawals are available.</p>
+        <h1>Welcome, {escape(user.name)}!</h1>
+        <p>Email: {escape(user.email)}</p>
+        <h2>Account Dashboard</h2>
+        <p>Demo wallet balance: ₦0.00</p>
+        <p>Investment records: No records yet.</p>
+        <p class="small">
+            No real deposits or withdrawals are available.
+        </p>
     </div>
     """)
+    
 
 @app.route("/logout")
 def logout():
