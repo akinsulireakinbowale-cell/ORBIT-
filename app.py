@@ -103,12 +103,11 @@ def page(content):
     <a href="/">Home</a>
     <a href="/plans">Plans</a>
     <a href="/dashboard">Dashboard</a>
+    <a href="/admin">Admin Dashboard</a>
     <a href="/login">Login</a>
     <a href="/register">Register</a>
     <a href="/logout">Logout</a>
-    </nav>
-    <main>""" + content + """</main></body></html>
-    """)
+</nav>
 
 @app.route("/")
 def home():
