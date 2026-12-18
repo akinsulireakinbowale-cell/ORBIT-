@@ -244,6 +244,7 @@ def dashboard():
 def logout():
     session.clear()
     return redirect("/")
+    
 
 @app.route("/admin")
 def admin():
@@ -251,47 +252,120 @@ def admin():
     if access:
         return access
 
-    search = request.args.get("search", "").strip()
+    users = User.query.order_by(User.id.desc()).all()
+    total = User.query.count()
 
-    query = User.query
-
-    if search:
-        query = query.filter(
-            db.or_(
-                User.name.ilike(f"%{search}%"),
-                User.email.ilike(f"%{search}%")
-            )
-        )
-
-    users = query.order_by(User.id.desc()).all()
-    total_users = User.query.count()
-
+    active = 0
+    suspended = 0
     rows = ""
 
     for user in users:
+        control = UserControl.query.filter_by(
+            user_id=user.id
+        ).first()
+
+        status = control.status if control else "active"
+
+        if status == "active":
+            active += 1
+        else:
+            suspended += 1
+
         rows += f"""
         <div class="card">
             <h3>{escape(user.name)}</h3>
             <p>{escape(user.email)}</p>
             <p>User ID: {user.id}</p>
+            <p>Account status: {escape(status)}</p>
+
+            <form method="POST"
+                  action="/admin/user/{user.id}/status">
+                <button name="status" value="active">
+                    ACTIVATE
+                </button>
+                <button name="status" value="suspended">
+                    SUSPEND
+                </button>
+            </form>
+        </div>
+        """
+
+    notices = Announcement.query.order_by(
+        Announcement.created_at.desc()
+    ).limit(10).all()
+
+    notice_html = ""
+    for notice in notices:
+        notice_html += f"""
+        <div class="card">
+            <h3>{escape(notice.title)}</h3>
+            <p>{escape(notice.message)}</p>
         </div>
         """
 
     return page(f"""
-    <div class="card">
-        <h1>ORBIT ADMIN DASHBOARD</h1>
-        <h2>Total Registered Users: {total_users}</h2>
+    <h1>ORBIT ADMIN CONTROL CENTER</h1>
 
-        <form method="GET">
+    <div class="card">
+        <h2>1. PLATFORM STATISTICS</h2>
+        <p>Total registered users: {total}</p>
+        <p>Active users: {active}</p>
+        <p>Suspended users: {suspended}</p>
+    </div>
+
+    <div class="card">
+        <h2>2. USER MANAGEMENT</h2>
+        <form method="GET" action="/admin/search">
             <input name="search"
-                   placeholder="Search name or email"
-                   value="{escape(search)}">
-            <button type="submit">SEARCH USERS</button>
+                   placeholder="Search users by name or email">
+            <button>SEARCH USERS</button>
+        </form>
+        {rows}
+    </div>
+
+    <div class="card">
+        <h2>3. REFERRAL MANAGEMENT</h2>
+        <form method="POST" action="/admin/referral">
+            <input name="user_id" type="number"
+                   placeholder="Enter user ID" required>
+            <button>GENERATE REFERRAL CODE</button>
+        </form>
+        <a href="/admin/referrals">VIEW REFERRAL CODES</a>
+    </div>
+
+    <div class="card">
+        <h2>4. PLATFORM NOTIFICATIONS</h2>
+        <form method="POST" action="/admin/announcement">
+            <input name="title"
+                   placeholder="Announcement title" required>
+            <textarea name="message"
+                      placeholder="Write announcement"
+                      required></textarea>
+            <button>PUBLISH ANNOUNCEMENT</button>
+        </form>
+        <h3>Recent Announcements</h3>
+        {notice_html}
+    </div>
+
+    <div class="card">
+        <h2>5. DEMO TRANSACTION HISTORY</h2>
+        <p>Demonstration records only.</p>
+        <a href="/admin/transactions">VIEW TRANSACTIONS</a>
+    </div>
+
+    <div class="card">
+        <h2>6. PLATFORM SETTINGS</h2>
+        <form method="POST" action="/admin/settings">
+            <input name="platform_name"
+                   value="ORBIT WEALTH PLATFORM"
+                   placeholder="Platform name">
+            <input name="tagline"
+                   placeholder="Platform tagline">
+            <button>SAVE SETTINGS</button>
         </form>
     </div>
-    {rows}
     """)
-
+    
     
 @app.route("/admin/user/<int:user_id>/status", methods=["POST"])
 def admin_user_status(user_id):
