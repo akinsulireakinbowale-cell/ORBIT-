@@ -92,23 +92,36 @@ button{background:#d6ad48;font-weight:bold;cursor:pointer}
 
 def page(content):
     return render_template_string("""
-    <!DOCTYPE html><html><head><meta name="viewport"
-    content="width=device-width,initial-scale=1">
-    <title>ORBIT Wealth Platform</title>
-    """ + STYLE + """
-    </head><body>
-    <header><div class="logo">ORBIT</div>
-    <div>WEALTH PLATFORM</div></header>
-    <nav>
-    <a href="/">Home</a>
-    <a href="/plans">Plans</a>
-    <a href="/dashboard">Dashboard</a>
-    <a href="/admin">Admin Dashboard</a>
-    <a href="/login">Login</a>
-    <a href="/register">Register</a>
-    <a href="/logout">Logout</a>
-</nav>
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>ORBIT WEALTH PLATFORM</title>
+        <style>
+            {{ style|safe }}
+        </style>
+    </head>
+    <body>
+        <header>
+            <h2>ORBIT WEALTH PLATFORM</h2>
+            <nav>
+                <a href="/">Home</a>
+                <a href="/plans">Plans</a>
+                <a href="/dashboard">Dashboard</a>
+                <a href="/admin">Admin Dashboard</a>
+                <a href="/login">Login</a>
+                <a href="/register">Register</a>
+                <a href="/logout">Logout</a>
+            </nav>
+        </header>
 
+        <main>
+            {{ content|safe }}
+        </main>
+    </body>
+    </html>
+    """, content=content, style=STYLE)
 @app.route("/")
 def home():
     return page("""
