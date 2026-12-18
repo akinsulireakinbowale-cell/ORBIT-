@@ -483,12 +483,12 @@ def admin_transactions():
         DemoTransaction.created_at.desc()
     ).all()
 
-    content = """
+        content = """
     <h1>Demonstration Transaction Records</h1>
     <p>These records do not represent real payments or transfers.</p>
     """
 
-        for item in records:
+    for item in records:
         user = db.session.get(User, item.user_id)
         name = user.name if user else "Unknown user"
 
@@ -507,8 +507,6 @@ def admin_transactions():
 
     content += '<a href="/admin">BACK TO ADMIN</a>'
     return page(content)
-
-
 @app.route("/admin/settings", methods=["POST"])
 def admin_settings():
     access = admin_required()
