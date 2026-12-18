@@ -154,28 +154,24 @@ def home():
     </div>
     """)
 
-
 @app.route("/plans")
 def plans():
-    content = """
-    <h1>Available Plans</h1>
-    <p>These are illustrative demo plans only.</p>
-    """
+    content = "<h1>Available Plans</h1>"
+    content += "<p>Illustrative demo plans only.</p>"
 
     for plan in PLANS:
-        content += """
-        <div class="card plan">
-            <h2>{}</h2>
-            <h3>{}</h3>
-            <p class="small">Demo plan — no payment enabled.</p>
-        </div>
-        """.format(
-            escape(str(plan["name"])),
-            escape("₦" + format(plan["amount"], ","))
+        name = escape(str(plan["name"]))
+        amount = escape("NGN " + format(plan["amount"], ","))
+
+        content += (
+            '<div class="card plan">'
+            '<h2>' + str(name) + '</h2>'
+            '<h3>' + str(amount) + '</h3>'
+            '<p class="small">Demo plan - no payment enabled.</p>'
+            '</div>'
         )
 
     return page(content)
-
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
