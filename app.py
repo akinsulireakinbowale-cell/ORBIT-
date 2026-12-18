@@ -36,6 +36,19 @@ def admin_required():
 
     return None
 
+
+def admin_required():
+    if "user_id" not in session:
+        return redirect("/login")
+
+    user = db.session.get(User, session["user_id"])
+    admin_email = os.environ.get("ADMIN_EMAIL", "").strip().lower()
+
+    if not user or user.email.lower() != admin_email:
+        return page("<h2>Access denied. Admin only.</h2>"), 403
+
+    return None
+
 PLANS = [
     {"name": "Plan 1", "amount": 500},
     {"name": "Plan 2", "amount": 1000},
@@ -210,6 +223,7 @@ def admin():
     search = request.args.get("search", "").strip()
 
     query = User.query
+
     if search:
         query = query.filter(
             db.or_(
@@ -222,6 +236,7 @@ def admin():
     total_users = User.query.count()
 
     rows = ""
+
     for user in users:
         rows += f"""
         <div class="card">
@@ -245,6 +260,199 @@ def admin():
     </div>
     {rows}
     """)
+
+    
+@app.route("/admin/user/<int:user_id>/status", methods=["POST"])
+def admin_user_status(user_id):
+    access = admin_required()
+    if access:
+        return access
+
+    user = db.session.get(User, user_id)
+    if not user:
+        return "User not found", 404
+
+    if user.email.lower() == os.environ.get("ADMIN_EMAIL", "").lower():
+        return "You cannot suspend the main administrator.", 403
+
+    status = request.form.get("status")
+    if status not in ["active", "suspended"]:
+        return "Invalid status", 400
+
+    control = UserControl.query.filter_by(user_id=user_id).first()
+
+    if not control:
+        control = UserControl(user_id=user_id)
+        db.session.add(control)
+
+    control.status = status
+    db.session.commit()
+    return redirect("/admin")
+
+
+@app.route("/admin/search")
+def admin_search():
+    access = admin_required()
+    if access:
+        return access
+
+    term = request.args.get("search", "").strip()
+    users = User.query.filter(
+        db.or_(
+            User.name.ilike(f"%{term}%"),
+            User.email.ilike(f"%{term}%")
+        )
+    ).all()
+
+    result = "<h1>Search Results</h1>"
+    for user in users:
+        result += f"""
+        <div class="card">
+            <h3>{escape(user.name)}</h3>
+            <p>{escape(user.email)}</p>
+            <p>User ID: {user.id}</p>
+        </div>
+        """
+
+    result += '<a href="/admin">BACK TO ADMIN</a>'
+    return page(result)
+
+
+@app.route("/admin/referral", methods=["POST"])
+def admin_create_referral():
+    access = admin_required()
+    if access:
+        return access
+
+    import secrets
+
+    try:
+        user_id = int(request.form.get("user_id", ""))
+    except ValueError:
+        return "Invalid user ID", 400
+
+    user = db.session.get(User, user_id)
+    if not user:
+        return "User not found", 404
+
+    existing = ReferralCode.query.filter_by(user_id=user_id).first()
+    if existing:
+        return "This user already has a referral code."
+
+    code = secrets.token_hex(5).upper()
+    db.session.add(ReferralCode(user_id=user_id, code=code))
+    db.session.commit()
+
+    return page(f"""
+    <div class="card">
+        <h2>Referral Code Created</h2>
+        <h1>{escape(code)}</h1>
+        <a href="/admin">BACK TO ADMIN</a>
+    </div>
+    """)
+
+
+@app.route("/admin/referrals")
+def admin_referrals():
+    access = admin_required()
+    if access:
+        return access
+
+    codes = ReferralCode.query.all()
+    content = "<h1>Referral Codes</h1>"
+
+    for item in codes:
+        user = db.session.get(User, item.user_id)
+        name = user.name if user else "Unknown user"
+        content += f"""
+        <div class="card">
+            <p>User: {escape(name)}</p>
+            <h3>{escape(item.code)}</h3>
+        </div>
+        """
+
+    content += '<a href="/admin">BACK TO ADMIN</a>'
+    return page(content)
+
+
+@app.route("/admin/announcement", methods=["POST"])
+def admin_announcement():
+    access = admin_required()
+    if access:
+        return access
+
+    title = request.form.get("title", "").strip()
+    message = request.form.get("message", "").strip()
+
+    if not title or not message:
+        return "Title and message are required.", 400
+
+    db.session.add(Announcement(title=title, message=message))
+    db.session.commit()
+
+    return redirect("/admin")
+
+
+@app.route("/admin/transactions")
+def admin_transactions():
+    access = admin_required()
+    if access:
+        return access
+
+    records = DemoTransaction.query.order_by(
+        DemoTransaction.created_at.desc()
+    ).all()
+
+    content = """
+    <h1>Demonstration Transaction Records</h1>
+    <p>These records do not represent real payments or transfers.</p>
+    """
+
+    for item in records:
+        user = db.session.get(User, item.user_id)
+        name = user.name if user else "Unknown user"
+
+        content += f"""
+        <div class="card">
+            <h3>{escape(name)}</h3>
+            <p>{escape(item.description)}</p>
+            <p>Demo amount: ₦{item.amount:,.2f}</p>
+            <p>Status: {escape(item.status)}</p>
+        </div>
+        """
+
+    content += '<a href="/admin">BACK TO ADMIN</a>'
+    return page(content)
+
+
+@app.route("/admin/settings", methods=["POST"])
+def admin_settings():
+    access = admin_required()
+    if access:
+        return access
+
+    values = {
+        "platform_name": request.form.get("platform_name", "").strip(),
+        "tagline": request.form.get("tagline", "").strip()
+    }
+
+    for key, value in values.items():
+        setting = PlatformSetting.query.filter_by(
+            setting_key=key
+        ).first()
+
+        if setting:
+            setting.setting_value = value
+        else:
+            db.session.add(
+                PlatformSetting(
+                    setting_key=key,
+                    setting_value=value
+                )
+            )
+
+    db.session.commit()
+    return redirect("/admin")
 
 @app.route("/health")
 def health():
