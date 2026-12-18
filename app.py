@@ -171,15 +171,7 @@ def login():
         password = request.form["password"]
         user = User.query.filter_by(email=email).first()
 
-      if user and check_password_hash(user.password, password):
-    control = UserControl.query.filter_by(user_id=user.id).first()
-
-    if control and control.status == "suspended":
-        return page("<h2>Your account is currently suspended.</h2>"), 403
-
-    session.clear()
-    session["user_id"] = user.id
-    return redirect("/dashboard")
+      
 
         return page("<h2>Incorrect email or password.</h2>")
 
@@ -202,7 +194,15 @@ def dashboard():
     if not user:
         session.clear()
         return redirect("/login")
+if user and check_password_hash(user.password, password):
+    control = UserControl.query.filter_by(user_id=user.id).first()
 
+    if control and control.status == "suspended":
+        return page("<h2>Your account is currently suspended.</h2>"), 403
+
+    session.clear()
+    session["user_id"] = user.id
+    return redirect("/dashboard")
     return page(f"""
     <div class="card">
     <h1>Welcome, {user.name}!</h1>
