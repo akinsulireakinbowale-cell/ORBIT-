@@ -121,24 +121,44 @@ def home():
     </div>
     <div class="card">
     <h2>Why ORBIT?</h2>
-    <p>Simple account management, transparent information
-    and a modern dashboard.</p>
+
+@app.route("/")
+def home():
+    return page("""
+    <div class="card">
+        <h1>Welcome to ORBIT</h1>
+        <h3>Your Financial Technology Experience</h3>
+        <p>Explore our platform and manage your demo account.</p>
+        <a href="/register"><button>GET STARTED</button></a>
+        <p class="small">Demonstration platform. No real-money investments.</p>
+    </div>
+
+    <div class="card">
+        <h2>Why ORBIT?</h2>
+        <p>Simple account management, transparent information
+        and a modern dashboard.</p>
     </div>
     """)
 
 
 @app.route("/plans")
 def plans():
-    content = "<h1>Available Plans</h1><p>Illustrative plans only.</p>"
+    content = """
+    <h1>Available Plans</h1>
+    <p>These are illustrative demo plans only.</p>
+    """
 
     for plan in PLANS:
-        content += f"""
+        content += """
         <div class="card plan">
-            <h2>{plan['name']}</h2>
-            <h3>₦{plan['amount']:,}</h3>
+            <h2>{}</h2>
+            <h3>{}</h3>
             <p class="small">Demo plan — no payment enabled.</p>
         </div>
-        """
+        """.format(
+            escape(str(plan["name"])),
+            escape("₦" + format(plan["amount"], ","))
+        )
 
     return page(content)
 
@@ -151,7 +171,9 @@ def register():
         password = request.form["password"]
 
         if not name or not email or len(password) < 8:
-            return page("<h2>Enter valid details. Password must be at least 8 characters.</h2>")
+            return page(
+                "<h2>Enter valid details. Password must be at least 8 characters.</h2>"
+            )
 
         if User.query.filter_by(email=email).first():
             return page("<h2>Email already registered.</h2>")
@@ -161,6 +183,7 @@ def register():
             email=email,
             password=generate_password_hash(password)
         )
+
         db.session.add(user)
         db.session.commit()
 
@@ -169,75 +192,15 @@ def register():
 
     return page("""
     <div class="card">
-    <h1>Create Account</h1>
-    <form method="POST">
-    <input name="name" placeholder="Full name" required>
-    <input name="email" type="email" placeholder="Email address" required>
-    <input name="password" type="password" placeholder="Password (8+ characters)" required minlength="8">
-    <button type="submit">REGISTER</button>
-    </form></div>
-    """)
-
-@app.route("/login", methods=["GET", "POST"])
-def login():
-    if request.method == "POST":
-        email = request.form["email"].strip().lower()
-        password = request.form["password"]
-
-        user = User.query.filter_by(email=email).first()
-
-        if user and check_password_hash(user.password, password):
-
-            control = UserControl.query.filter_by(
-                user_id=user.id
-            ).first()
-
-            if control and control.status == "suspended":
-                return page(
-                    "<h2>Your account is currently suspended.</h2>"
-                ), 403
-
-            session.clear()
-            session["user_id"] = user.id
-            return redirect("/dashboard")
-
-        return page("<h2>Incorrect email or password.</h2>"), 401
-
-    return page("""
-    <div class="card">
-        <h1>Login</h1>
+        <h1>Create Account</h1>
         <form method="POST">
-            <input name="email" type="email"
-                   placeholder="Email" required>
+            <input name="name" placeholder="Full name" required>
+            <input name="email" type="email" placeholder="Email address" required>
             <input name="password" type="password"
-                   placeholder="Password" required>
-            <button type="submit">LOGIN</button>
+                   placeholder="Password (8+ characters)"
+                   required minlength="8">
+            <button type="submit">REGISTER</button>
         </form>
-    </div>
-    """)
-    
-
-@app.route("/dashboard")
-def dashboard():
-    if "user_id" not in session:
-        return redirect("/login")
-
-    user = db.session.get(User, session["user_id"])
-
-    if not user:
-        session.clear()
-        return redirect("/login")
-
-    return page(f"""
-    <div class="card">
-        <h1>Welcome, {escape(user.name)}!</h1>
-        <p>Email: {escape(user.email)}</p>
-        <h2>Account Dashboard</h2>
-        <p>Demo wallet balance: ₦0.00</p>
-        <p>Investment records: No records yet.</p>
-        <p class="small">
-            No real deposits or withdrawals are available.
-        </p>
     </div>
     """)
     
