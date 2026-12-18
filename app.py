@@ -126,6 +126,7 @@ def home():
     </div>
     """)
 
+
 @app.route("/plans")
 def plans():
     content = "<h1>Available Plans</h1><p>Illustrative plans only.</p>"
@@ -140,6 +141,7 @@ def plans():
         """
 
     return page(content)
+
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
@@ -175,7 +177,6 @@ def register():
     <button type="submit">REGISTER</button>
     </form></div>
     """)
-
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
