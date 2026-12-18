@@ -488,18 +488,22 @@ def admin_transactions():
     <p>These records do not represent real payments or transfers.</p>
     """
 
-    for item in records:
+        for item in records:
         user = db.session.get(User, item.user_id)
         name = user.name if user else "Unknown user"
 
-        content += f"""
-        <div class="card">
-            <h3>{escape(name)}</h3>
-            <p>{escape(item.description)}</p>
-            <p>Demo amount: ₦{item.amount:,.2f}</p>
-            <p>Status: {escape(item.status)}</p>
-        </div>
-        """
+        description = escape(str(item.description))
+        amount = escape("NGN " + format(item.amount, ",.2f"))
+        status = escape(str(item.status))
+
+        content += (
+            '<div class="card">'
+            '<h3>' + str(escape(name)) + '</h3>'
+            '<p>' + str(description) + '</p>'
+            '<p>Demo amount: ' + str(amount) + '</p>'
+            '<p>Status: ' + str(status) + '</p>'
+            '</div>'
+        )
 
     content += '<a href="/admin">BACK TO ADMIN</a>'
     return page(content)
