@@ -815,7 +815,8 @@ def admin_transactions():
         db.session.add(record)
         db.session.commit()
 
-        flash("Demo record created.")return redirect(url_for("admin_transactions"))
+                flash("Demo record created.")
+        return redirect(url_for("admin_transactions"))
 
     records = DemoTransaction.query.order_by(
         DemoTransaction.id.desc()
