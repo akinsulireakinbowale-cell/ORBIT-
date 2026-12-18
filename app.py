@@ -24,6 +24,17 @@ class User(db.Model):
     email = db.Column(db.String(150), unique=True, nullable=False)
     password = db.Column(db.String(255), nullable=False)
 
+class UserControl(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("user.id"),
+        unique=True,
+        nullable=False
+    )
+    status = db.Column(db.String(20), default="active", nullable=False)
+    note = db.Column(db.String(300), default="")
+
 def admin_required():
     if "user_id" not in session:
         return redirect("/login")
