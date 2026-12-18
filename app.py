@@ -141,6 +141,8 @@ def plans():
 
     return page(content)
 
+    return page(content)
+
 @app.route("/register", methods=["GET", "POST"])
 def register():
     if request.method == "POST":
