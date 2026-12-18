@@ -129,14 +129,16 @@ def home():
 @app.route("/plans")
 def plans():
     content = "<h1>Available Plans</h1><p>Illustrative plans only.</p>"
+
     for plan in PLANS:
         content += f"""
         <div class="card plan">
-        <h2>{plan['name']}</h2>
-        <h3>₦{plan['amount']:,}</h3>
-        <p class="small">Demo plan — no payment enabled.</p>
+            <h2>{plan['name']}</h2>
+            <h3>₦{plan['amount']:,}</h3>
+            <p class="small">Demo plan — no payment enabled.</p>
         </div>
         """
+
     return page(content)
 
 @app.route("/register", methods=["GET", "POST"])
