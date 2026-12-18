@@ -122,6 +122,7 @@ def page(content):
     </body>
     </html>
     """, content=content, style=STYLE)
+    
 @app.route("/")
 def home():
     return page("""
